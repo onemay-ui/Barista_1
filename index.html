@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Barista Match - 飲調主題中英文配對遊戲</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+  <!-- FontAwesome for icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      background: linear-gradient(135deg, #fdfbf7 0%, #f5ece1 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    /* Soda bubble background animation */
+    .bubble {
+      position: absolute;
+      bottom: -10px;
+      background-color: rgba(217, 119, 6, 0.15);
+      border-radius: 50%;
+      animation: floatUp 8s infinite ease-in;
+      pointer-events: none;
+    }
+    @keyframes floatUp {
+      0% {
+        transform: translateY(0) scale(1);
+        opacity: 0;
+      }
+      10% { opacity: 0.6; }
+      90% { opacity: 0.6; }
+      100% {
+        transform: translateY(-105vh) scale(1.5);
+        opacity: 0;
+      }
+    }
+    /* Confetti pieces */
+    .confetti {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      animation: confettiFall 4s linear infinite;
+    }
+    @keyframes confettiFall {
+      0% { transform: translateY(-5vh) rotate(0deg); }
+      100% { transform: translateY(105vh) rotate(360deg); }
+    }
+  </style>
+</head>
+<body class="relative flex flex-col items-center justify-between p-4 md:p-8 min-h-screen selection:bg-amber-200">
+
+  <!-- BACKGROUND BUBBLES -->
+  <div id="bubble-container" class="absolute inset-0 overflow-hidden pointer-events-none z-0"></div>
+
+  <!-- MAIN CONTAINER -->
+  <main class="w-full max-w-4xl bg-white/80 backdrop-blur-md shadow-2xl rounded-3xl border border-amber-100 p-6 md:p-8 z-10 my-auto flex flex-col justify-between transition-all duration-300">
+
+    <!-- HEADER -->
+    <header class="flex flex-col md:flex-row justify-between items-center pb-4 mb-6 border-b border-amber-100 gap-4">
+      <div class="flex items-center gap-3">
+        <div class="bg-amber-800 text-white p-3 rounded-2xl shadow-lg">
+          <i class="fa-solid fa-mug-hot text-2xl animate-bounce"></i>
+        </div>
+        <div>
+          <h1 class="text-xl md:text-2xl font-black text-amber-900 tracking-wider">BARISTA MATCH</h1>
+          <p class="text-xs text-amber-700 font-medium">餐飲技術科專用 • 飲調主題中英文配對遊戲 (A1)</p>
+        </div>
+      </div>
+      <!-- User Info Badge (Visible after login) -->
+      <div id="user-badge" class="hidden flex items-center gap-3 bg-amber-50 px-4 py-2 rounded-2xl border border-amber-200">
+        <i class="fa-solid fa-user-tag text-amber-700"></i>
+        <span id="badge-username" class="font-bold text-amber-900">學員</span>
+        <span class="text-amber-400">|</span>
+        <span class="text-sm font-semibold text-amber-800">總得分: <span id="badge-score" class="text-base text-amber-600 font-black">0</span> 分</span>
+      </div>
+    </header>
+
+    <!-- SCREEN 1: LOGIN & WELCOME -->
+    <section id="screen-login" class="flex flex-col items-center py-8 text-center">
+      <div class="max-w-md w-full">
+        <img src="https://placehold.co/400x250/78350f/ffffff?text=Barista+English+Match" alt="飲料調製示意圖" class="w-full h-48 object-cover rounded-2xl mb-6 shadow-md border-4 border-white" onerror="this.src='https://placehold.co/400x250/fbbf24/78350f?text=Beverage+Training'">
+        <h2 class="text-2xl font-black text-amber-900 mb-2">歡迎來到飲調英文吧！</h2>
+        <p class="text-gray-600 text-sm mb-6 leading-relaxed">
+          親愛的餐飲技術科同學：<br>
+          本遊戲包含 **4 大主題關卡**、共 **48 個專業飲調單字與俚語**。<br>
+          請先進入 **【複習模式】** 聆聽標準發音、熟悉字義，<br>再進入 **【測驗模式】** 挑戰英文與中文配對！
+        </p>
+        
+        <div class="bg-amber-50/50 p-6 rounded-2xl border border-amber-200/60 mb-6 text-left">
+          <label for="student-name" class="block text-sm font-bold text-amber-900 mb-2">
+            <i class="fa-solid fa-file-signature mr-1 text-amber-700"></i> 請輸入你的班級與姓名：
+          </label>
+          <input type="text" id="student-name" placeholder="例如：餐一甲 王小明" class="w-full px-4 py-3 rounded-xl border-2 border-amber-300 focus:border-amber-600 focus:outline-none text-base font-semibold text-amber-900 shadow-inner bg-white placeholder-gray-400">
+          <p id="login-error" class="text-red-500 text-xs font-semibold mt-2 hidden"><i class="fa-solid fa-circle-exclamation mr-1"></i> 請填寫姓名才能開始挑戰喔！</p>
+        </div>
+
+        <button onclick="startGame()" class="w-full bg-amber-800 hover:bg-amber-900 text-white font-extrabold text-lg py-4 px-8 rounded-2xl shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 active:translate-y-0 transition-all flex items-center justify-center gap-3">
+          <span>開始調配英文！</span>
+          <i class="fa-solid fa-circle-play text-xl"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: LEVEL MAP (SELECTION) -->
+    <section id="screen-levels" class="hidden py-4">
+      <div class="mb-6 text-center md:text-left">
+        <h3 class="text-xl font-extrabold text-amber-900"><i class="fa-solid fa-route text-amber-700 mr-2"></i>選擇挑戰關卡</h3>
+        <p class="text-sm text-gray-500 mt-1">請依序完成複習與挑戰，解鎖飲調大師頭銜！</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        <!-- Level 1 Card -->
+        <div class="bg-amber-50/60 hover:bg-amber-50 border-2 border-amber-200 rounded-2xl p-5 transition-all flex justify-between items-center shadow-sm">
+          <div class="flex-1 pr-4">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="bg-amber-700 text-white text-xs font-extrabold px-2.5 py-0.5 rounded-full">關卡 1</span>
+              <span id="status-l1" class="text-xs font-bold text-gray-400"><i class="fa-regular fa-circle mr-1"></i>未完成</span>
+            </div>
+            <h4 class="text-lg font-bold text-amber-900">職人動詞篇 (Verbs)</h4>
+            <p class="text-xs text-gray-500 mt-1">包含 serve、shake、pour 等 10 個核心手搖與服務動作。</p>
+          </div>
+          <button onclick="selectLevel(1)" class="bg-amber-800 hover:bg-amber-900 text-white text-sm font-black py-3 px-5 rounded-xl transition-all shadow-md">
+            進入 <i class="fa-solid fa-chevron-right ml-1"></i>
+          </button>
+        </div>
+
+        <!-- Level 2 Card -->
+        <div class="bg-amber-50/60 hover:bg-amber-50 border-2 border-amber-200 rounded-2xl p-5 transition-all flex justify-between items-center shadow-sm">
+          <div class="flex-1 pr-4">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="bg-amber-700 text-white text-xs font-extrabold px-2.5 py-0.5 rounded-full">關卡 2</span>
+              <span id="status-l2" class="text-xs font-bold text-gray-400"><i class="fa-regular fa-circle mr-1"></i>未完成</span>
+            </div>
+            <h4 class="text-lg font-bold text-amber-900">吧檯物件與飲料篇 (Nouns)</h4>
+            <p class="text-xs text-gray-500 mt-1">包含 straw、garnish、smoothie 等 20 個關鍵餐具與冷熱飲。</p>
+          </div>
+          <button onclick="selectLevel(2)" class="bg-amber-800 hover:bg-amber-900 text-white text-sm font-black py-3 px-5 rounded-xl transition-all shadow-md">
+            進入 <i class="fa-solid fa-chevron-right ml-1"></i>
+          </button>
+        </div>
+
+        <!-- Level 3 Card -->
+        <div class="bg-amber-50/60 hover:bg-amber-50 border-2 border-amber-200 rounded-2xl p-5 transition-all flex justify-between items-center shadow-sm">
+          <div class="flex-1 pr-4">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="bg-amber-700 text-white text-xs font-extrabold px-2.5 py-0.5 rounded-full">關卡 3</span>
+              <span id="status-l3" class="text-xs font-bold text-gray-400"><i class="fa-regular fa-circle mr-1"></i>未完成</span>
+            </div>
+            <h4 class="text-lg font-bold text-amber-900">口感風味形容詞篇 (Adjectives)</h4>
+            <p class="text-xs text-gray-500 mt-1">包含 creamy、decaf、refreshing 等 10 個描述飲料口味的字眼。</p>
+          </div>
+          <button onclick="selectLevel(3)" class="bg-amber-800 hover:bg-amber-900 text-white text-sm font-black py-3 px-5 rounded-xl transition-all shadow-md">
+            進入 <i class="fa-solid fa-chevron-right ml-1"></i>
+          </button>
+        </div>
+
+        <!-- Level 4 Card -->
+        <div class="bg-amber-50/60 hover:bg-amber-50 border-2 border-amber-200 rounded-2xl p-5 transition-all flex justify-between items-center shadow-sm">
+          <div class="flex-1 pr-4">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="bg-amber-700 text-white text-xs font-extrabold px-2.5 py-0.5 rounded-full">關卡 4</span>
+              <span id="status-l4" class="text-xs font-bold text-gray-400"><i class="fa-regular fa-circle mr-1"></i>未完成</span>
+            </div>
+            <h4 class="text-lg font-bold text-amber-900">吧檯俚語與短句篇 (Phrases)</h4>
+            <p class="text-xs text-gray-500 mt-1">包含 On the house, Easy on the ice 等 8 個極度實用的客製化金句。</p>
+          </div>
+          <button onclick="selectLevel(4)" class="bg-amber-800 hover:bg-amber-900 text-white text-sm font-black py-3 px-5 rounded-xl transition-all shadow-md">
+            進入 <i class="fa-solid fa-chevron-right ml-1"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- General Dashboard -->
+      <div class="bg-amber-900 text-amber-100 p-6 rounded-3xl flex flex-col md:flex-row justify-between items-center gap-4 shadow-inner">
+        <div class="text-center md:text-left">
+          <p class="text-xs uppercase tracking-widest text-amber-400 font-bold">目前進度 Dashboard</p>
+          <p class="text-lg font-bold mt-1">加油！完成所有測驗，領取「飲調英語合格證書」吧！</p>
+        </div>
+        <button id="btn-show-cert" onclick="showCertificate()" class="hidden bg-yellow-500 hover:bg-yellow-600 text-amber-950 font-black px-6 py-3 rounded-xl transition-all flex items-center gap-2 shadow-lg">
+          <i class="fa-solid fa-certificate text-lg"></i>
+          <span>領取結業證書</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: REVIEW MODE (先複習) -->
+    <section id="screen-review" class="hidden py-4">
+      <div class="flex flex-col md:flex-row justify-between items-start md:items-center pb-4 mb-4 border-b border-dashed border-amber-200 gap-2">
+        <div>
+          <span class="text-xs font-bold text-amber-700 uppercase tracking-wider" id="review-level-badge">關卡 1</span>
+          <h3 class="text-xl font-extrabold text-amber-900" id="review-level-title">職人動詞篇 (Verbs) — 複習模式</h3>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="speakSpeedToggle()" id="btn-speed" class="bg-amber-100 text-amber-900 text-xs font-bold px-3 py-1.5 rounded-lg border border-amber-200 flex items-center gap-1 hover:bg-amber-200">
+            <i class="fa-solid fa-gauge-high"></i> 語速: <span id="lbl-speed">慢速 (0.8x)</span>
+          </button>
+          <button onclick="goBackToLevels()" class="bg-gray-100 text-gray-700 text-xs font-bold px-3 py-1.5 rounded-lg border border-gray-200 flex items-center gap-1 hover:bg-gray-200">
+            <i class="fa-solid fa-arrow-left"></i> 回地圖
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-amber-50/40 border border-amber-200 rounded-2xl p-4 mb-6 text-center text-sm text-amber-800 flex items-center justify-center gap-2">
+        <i class="fa-solid fa-circle-info text-amber-600"></i>
+        <span>挑戰前先點選 📣 圖示，多聽幾遍標準飲調英文發音吧！</span>
+      </div>
+
+      <!-- Flashcards Grid -->
+      <div id="review-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 max-h-[450px] overflow-y-auto p-2 border border-transparent rounded-xl">
+        <!-- Inside loaded dynamically via Javascript -->
+      </div>
+
+      <!-- Action Footer -->
+      <div class="mt-6 pt-4 border-t border-amber-100 flex flex-col sm:flex-row justify-between items-center gap-4">
+        <div class="text-xs text-gray-500 font-semibold flex items-center gap-2">
+          <i class="fa-solid fa-circle-check text-green-600"></i>
+          <span>建議全部單字都聽過一遍後再開始測驗哦！</span>
+        </div>
+        <button onclick="startTestMode()" class="w-full sm:w-auto bg-amber-800 hover:bg-amber-900 text-white font-extrabold px-8 py-3.5 rounded-xl shadow-lg transform hover:-translate-y-0.5 active:translate-y-0 transition-all flex items-center justify-center gap-2">
+          <span>我複習好了，開始測驗！</span>
+          <i class="fa-solid fa-vial text-lg"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- SCREEN 4: TEST MODE (後測驗) -->
+    <section id="screen-test" class="hidden py-4">
+      <!-- Test Header -->
+      <div class="flex flex-col md:flex-row justify-between items-start md:items-center pb-4 mb-4 border-b border-dashed border-amber-200 gap-2">
+        <div>
+          <span class="text-xs font-bold text-amber-700 uppercase tracking-wider" id="test-level-badge">關卡 1</span>
+          <h3 class="text-xl font-extrabold text-amber-900" id="test-level-title">職人動詞篇 (Verbs) — 實戰測驗</h3>
+        </div>
+        <div class="flex items-center gap-4">
+          <div class="bg-emerald-50 text-emerald-800 text-xs font-black px-3 py-1.5 rounded-lg border border-emerald-200">
+            正確率: <span id="test-accuracy">100</span>%
+          </div>
+          <div class="bg-amber-100 text-amber-900 text-xs font-black px-3 py-1.5 rounded-lg border border-amber-200">
+            得分: +<span id="test-score-gain">0</span> 分
+          </div>
+        </div>
+      </div>
+
+      <div class="mb-4 bg-amber-50/50 p-3 rounded-xl border border-amber-200/50 flex flex-col sm:flex-row justify-between items-center text-sm text-amber-950 font-medium gap-2">
+        <div class="flex items-center gap-1.5">
+          <i class="fa-solid fa-lightbulb text-amber-600"></i>
+          <span>玩法：先點選左邊【英文單字】，再點選右邊【中文意思】。</span>
+        </div>
+        <div id="round-indicator" class="font-extrabold text-amber-800 bg-amber-200/60 px-3 py-0.5 rounded-full text-xs">
+          第 1 / 2 回合
+        </div>
+      </div>
+
+      <!-- Matching Area -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8 my-6">
+        <!-- English Column -->
+        <div>
+          <h4 class="text-center font-bold text-gray-500 mb-3 text-sm tracking-wider uppercase"><i class="fa-solid fa-language mr-1"></i> ENGLISH WORD</h4>
+          <div id="test-col-en" class="flex flex-col gap-3">
+            <!-- English dynamic buttons -->
+          </div>
+        </div>
+
+        <!-- Chinese Column -->
+        <div>
+          <h4 class="text-center font-bold text-gray-500 mb-3 text-sm tracking-wider uppercase"><i class="fa-solid fa-signature mr-1"></i> 中文對譯</h4>
+          <div id="test-col-zh" class="flex flex-col gap-3">
+            <!-- Chinese dynamic buttons -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Footer -->
+      <div class="mt-6 pt-4 border-t border-amber-100 flex justify-between items-center">
+        <button onclick="exitTestConfirm()" class="bg-gray-100 text-gray-600 hover:bg-gray-200 font-bold px-4 py-2.5 rounded-xl text-xs transition-all flex items-center gap-2">
+          <i class="fa-solid fa-xmark"></i> 放棄測驗回地圖
+        </button>
+        <div class="text-xs text-amber-800 font-bold flex items-center gap-1.5 bg-amber-50 px-3 py-1.5 rounded-lg border border-amber-100">
+          <i class="fa-solid fa-circle-question"></i>
+          <span>忘記了？點擊英文單字旁的 📣 聽取發音提示</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 5: FINAL RESULT / CERTIFICATE -->
+    <section id="screen-result" class="hidden py-4 flex flex-col items-center">
+      <!-- Dynamic Certificate -->
+      <div id="certificate-print" class="w-full max-w-2xl bg-amber-50 border-8 border-amber-800 p-6 md:p-10 rounded-2xl shadow-xl text-center relative overflow-hidden bg-[radial-gradient(#fdfbf7_1px,transparent_1px)] bg-[size:16px_16px]">
+        <!-- Watermark / Ribbon -->
+        <div class="absolute -top-10 -right-10 w-32 h-32 bg-amber-200 rotate-45 flex items-end justify-center pb-2 pointer-events-none opacity-50">
+          <span class="text-xs font-bold text-amber-800 uppercase tracking-widest">MASTER</span>
+        </div>
+        
+        <!-- Badge -->
+        <div class="mx-auto w-16 h-16 bg-amber-800 text-yellow-400 rounded-full flex items-center justify-center shadow-lg border-2 border-yellow-300 mb-4">
+          <i class="fa-solid fa-award text-3xl"></i>
+        </div>
+
+        <h3 class="text-xl md:text-3xl font-black text-amber-950 tracking-widest mb-2">飲調專業英語合格證書</h3>
+        <p class="text-xs text-amber-700 tracking-wider mb-8 uppercase font-semibold">Beverage Service English Proficiency Certificate</p>
+
+        <!-- Certificate Content -->
+        <div class="space-y-4 text-amber-950 max-w-lg mx-auto mb-8">
+          <p class="text-sm">茲證明餐飲技術科優秀學員</p>
+          <p id="cert-username" class="text-2xl font-black text-amber-900 border-b-2 border-amber-800 pb-1 inline-block px-8">王小明</p>
+          <p class="text-sm leading-relaxed">
+            已成功挑戰並通關全數 **4 大飲調主題關卡**，完成所有動詞、名詞、形容詞以及實用客製化口語短句之聽力與中文配對測驗，表現優異，特頒此證。
+          </p>
+        </div>
+
+        <!-- Grade stats -->
+        <div class="grid grid-cols-3 gap-2 border-t border-b border-amber-200 py-4 max-w-md mx-auto mb-8">
+          <div>
+            <p class="text-xs text-gray-500 font-bold">挑戰總得分</p>
+            <p class="text-xl font-black text-amber-900 mt-1"><span id="cert-score">480</span> / 480</p>
+          </div>
+          <div>
+            <p class="text-xs text-gray-500 font-bold">平均正確率</p>
+            <p class="text-xl font-black text-emerald-700 mt-1"><span id="cert-accuracy">100</span>%</p>
+          </div>
+          <div>
+            <p class="text-xs text-gray-500 font-bold">總挑戰時間</p>
+            <p class="text-xl font-black text-amber-900 mt-1"><span id="cert-time">02:15</span></p>
+          </div>
+        </div>
+
+        <div class="flex justify-between items-center text-xs text-amber-800 font-bold max-w-md mx-auto">
+          <span>指導單位：教育部餐飲技術科</span>
+          <span id="cert-date">2026 年 6 月 1 日</span>
+        </div>
+      </div>
+
+      <!-- Action buttons -->
+      <div class="mt-8 flex flex-col sm:flex-row gap-4 w-full justify-center">
+        <button onclick="window.print()" class="bg-amber-800 hover:bg-amber-900 text-white font-extrabold px-6 py-3.5 rounded-xl transition-all flex items-center justify-center gap-2 shadow-md">
+          <i class="fa-solid fa-print"></i>
+          <span>列印/儲存此證書</span>
+        </button>
+        <button onclick="restartEntireGame()" class="bg-amber-100 text-amber-900 hover:bg-amber-200 border-2 border-amber-300 font-extrabold px-6 py-3.5 rounded-xl transition-all flex items-center justify-center gap-2 shadow-sm">
+          <i class="fa-solid fa-rotate-left"></i>
+          <span>再應戰一次！</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- FOOTER COPYRIGHT -->
+    <footer class="mt-8 pt-4 border-t border-amber-100 text-center text-[10px] md:text-xs text-gray-400 font-semibold flex flex-col md:flex-row justify-between gap-2">
+      <span>© 2026 飲調實務英文互動教材平台 (適用 A1 程度)</span>
+      <span class="text-amber-700">利用聲音、反覆聆聽，打造完美飲調力！</span>
+    </footer>
+
+  </main>
+
+  <!-- CUSTOM MODAL OVERLAY (NO ALERT) -->
+  <div id="custom-modal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-amber-100 transform scale-95 opacity-0 transition-all duration-300" id="modal-box">
+      <div class="text-center">
+        <div id="modal-icon-container" class="mx-auto w-16 h-16 rounded-full flex items-center justify-center mb-4">
+          <!-- Icon injected dynamically -->
+        </div>
+        <h4 id="modal-title" class="text-lg font-black text-amber-900 mb-2">標題</h4>
+        <p id="modal-msg" class="text-sm text-gray-600 mb-6 leading-relaxed">訊息內容</p>
+        <div id="modal-buttons" class="flex gap-3 justify-center">
+          <!-- Buttons injected dynamically -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JAVASCRIPT GAME LOGIC -->
+  <script>
+    /* ==========================================
+       1. GAME VOCABULARY DATABASE
+       ========================================== */
+    const levelsData = [
+      {
+        id: 1,
+        title: "職人動詞篇 (Verbs)",
+        desc: "飲料調製與餐飲服務必備的基礎動詞",
+        items: [
+          { en: "serve", zh: "服務 / 上菜", audioText: "serve", hint: "把飲料端給客人的動作" },
+          { en: "pour", zh: "倒（液體）", audioText: "pour", hint: "將液體注入杯中的動作" },
+          { en: "shake", zh: "搖晃", audioText: "shake", hint: "調酒或手搖飲必備動作" },
+          { en: "stir", zh: "攪拌", audioText: "stir", hint: "用吧叉匙均勻攪拌的動作" },
+          { en: "recommend", zh: "推薦", audioText: "recommend", hint: "向客人介紹店內熱門飲品" },
+          { en: "refill", zh: "續杯", audioText: "refill", hint: "重新裝滿客人的空杯" },
+          { en: "order", zh: "點餐", audioText: "order", hint: "客人指明要哪些飲料" },
+          { en: "check", zh: "買單 / 核對", audioText: "check", hint: "結帳或核對品項單據" },
+          { en: "prepare", zh: "準備", audioText: "prepare", hint: "備料或調配飲品前置作業" },
+          { en: "taste", zh: "品嚐", audioText: "taste", hint: "試喝、品味口感與風味" }
+        ]
+      },
+      {
+        id: 2,
+        title: "吧檯物件與飲料篇 (Nouns)",
+        desc: "包含基础物件、飲料種類與調飲配料細節",
+        items: [
+          { en: "menu", zh: "菜單", audioText: "menu", hint: "客人看來挑選飲料的單子" },
+          { en: "receipt", zh: "收據", audioText: "receipt", hint: "付款後列印的明細紙條" },
+          { en: "napkin", zh: "餐巾紙", audioText: "napkin", hint: "用來擦嘴巴、擦汗的紙" },
+          { en: "straw", zh: "吸管", audioText: "straw", hint: "用來吸吮飲料的管子" },
+          { en: "coaster", zh: "杯墊", audioText: "coaster", hint: "墊在玻璃杯底下的防滑墊" },
+          { en: "tray", zh: "托盤", audioText: "tray", hint: "用來端茶水的平底盛器" },
+          { en: "glass", zh: "玻璃杯", audioText: "glass", hint: "透明的玻璃飲水杯" },
+          { en: "beverage", zh: "飲料（總稱）", audioText: "beverage", hint: "所有可飲用液體的總稱" },
+          { en: "soft drink", zh: "碳酸飲料 / 汽水", audioText: "soft drink", hint: "含氣泡但不含酒精的汽水" },
+          { en: "sparkling water", zh: "氣泡水", audioText: "sparkling water", hint: "純淨的碳酸水" },
+          { en: "smoothie", zh: "冰沙", audioText: "smoothie", hint: "冰塊打碎像泥狀的消暑涼飲" },
+          { en: "espresso", zh: "濃縮咖啡", audioText: "espresso", hint: "高壓萃取出的極濃黑咖啡" },
+          { en: "mocktail", zh: "無酒精調飲", audioText: "mocktail", hint: "仿雞尾酒外觀與口感的無酒精飲品" },
+          { en: "ingredient", zh: "材料 / 成分", audioText: "ingredient", hint: "製作飲料的所有原料" },
+          { en: "topping", zh: "配料", audioText: "topping", hint: "鋪在飲料上或底部的珍珠、椰果" },
+          { en: "ice cube", zh: "冰塊", audioText: "ice cube", hint: "冷凍結晶的水方塊" },
+          { en: "syrup", zh: "糖漿", audioText: "syrup", hint: "用來調甜度的濃縮液體糖" },
+          { en: "flavor", zh: "口味", audioText: "flavor", hint: "飲料表現出的各種味道" },
+          { en: "garnish", zh: "裝飾物", audioText: "garnish", hint: "杯口的檸檬片、薄荷葉等裝飾" },
+          { en: "leftovers", zh: "剩餘食物 / 廚餘", audioText: "leftovers", hint: "客人喝剩留下的殘渣或飲料" }
+        ]
+      },
+      {
+        id: 3,
+        title: "口感風味形容詞篇 (Adjectives)",
+        desc: "完美描述調飲風味的特色形容詞",
+        items: [
+          { en: "refreshing", zh: "清爽的", audioText: "refreshing", hint: "喝下去讓人精神一振、不膩口" },
+          { en: "chilled", zh: "冰鎮的", audioText: "chilled", hint: "經過冰塊降溫、冰冰涼涼的" },
+          { en: "creamy", zh: "口感濃郁的 / 奶香味重的", audioText: "creamy", hint: "乳脂含量豐富、口感綿密的" },
+          { en: "fragrant", zh: "香氣濃郁的", audioText: "fragrant", hint: "散發出迷人芬芳氣味的" },
+          { en: "sweet", zh: "甜的", audioText: "sweet", hint: "加了糖漿，像蜜一樣的味道" },
+          { en: "sour", zh: "酸的", audioText: "sour", hint: "像檸檬汁、葡萄柚一樣刺舌的味道" },
+          { en: "bitter", zh: "苦的", audioText: "bitter", hint: "像無糖黑咖啡、無糖茶一樣的澀味" },
+          { en: "decaf", zh: "無咖啡因的", audioText: "decaf", hint: "去除了咖啡因，晚上喝不失眠" },
+          { en: "seasonal", zh: "季節性的", audioText: "seasonal", hint: "指夏天芒果、冬天草莓等限定飲品" },
+          { en: "sparkling", zh: "帶氣泡的", audioText: "sparkling", hint: "充滿跳動泡泡，喝起來爽口的" }
+        ]
+      },
+      {
+        id: 4,
+        title: "相關俚語與實用短句 (Phrases)",
+        desc: "吧檯與美式口語中點餐與點評的金句",
+        items: [
+          { en: "On the house", zh: "老闆請客（免費招待）", audioText: "On the house", hint: "這杯算本店請你吃，不收費！" },
+          { en: "Easy on the ice", zh: "冰塊少一點", audioText: "Easy on the ice", hint: "去冰 / 微冰的道地口語說法" },
+          { en: "Hold the sugar", audioText: "Hold the sugar", zh: "不要加糖", hint: "也就是所謂的「無糖」" },
+          { en: "A cold one", zh: "冰啤酒", audioText: "A cold one", hint: "美式口語中代表一杯冰涼的啤酒" },
+          { en: "Bottoms up!", zh: "乾杯！", audioText: "Bottoms up!", hint: "把杯底朝上，豪爽喝完！" },
+          { en: "It's my treat", zh: "我請客", audioText: "It's my treat", hint: "這餐或這杯由我來買單" },
+          { en: "Top it off", zh: "倒滿", audioText: "Top it off", hint: "在快喝完的飲料杯中再補滿液體" },
+          { en: "Not my cup of tea", zh: "不是我的菜 / 我不喜歡", audioText: "Not my cup of tea", hint: "雖然是茶，但指的是對某事物沒興趣" }
+        ]
+      }
+    ];
+
+    /* ==========================================
+       2. GLOBAL APP STATE
+       ========================================== */
+    let studentName = "";
+    let currentLevel = null;
+    let currentMode = "review"; // "review" or "test"
+    
+    // Score & statistics
+    let levelScores = { 1: 0, 2: 0, 3: 0, 4: 0 };
+    let levelCompleted = { 1: false, 2: false, 3: false, 4: false };
+    let levelWrongAttempts = { 1: 0, 2: 0, 3: 0, 4: 0 };
+    let levelTotalAttempts = { 1: 0, 2: 0, 3: 0, 4: 0 };
+    
+    // Timer
+    let startTime = null;
+    let timerInterval = null;
+    let totalSecondsElapsed = 0;
+
+    // TTS Voice Speech Settings
+    let voiceRate = 0.8; // default slow rate for A1 students
+    const synth = window.speechSynthesis;
+
+    // Test Selection State
+    let selectedEnCard = null;
+    let selectedZhCard = null;
+    let testRound = 1; 
+    let testRoundPairs = []; 
+    let matchedPairsInRound = 0;
+    let testWordsLeft = [];
+
+    // Web Audio Synthesizer for SFX
+    let audioCtx = null;
+
+    /* ==========================================
+       3. SOUND EFFECTS GENERATOR (Web Audio API)
+       ========================================== */
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+    }
+
+    function playSoundCorrect() {
+      try {
+        initAudio();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        
+        osc.type = "sine";
+        // C5 -> E5 -> G5 happy chord sweep
+        osc.frequency.setValueAtTime(523.25, now); // C5
+        osc.frequency.setValueAtTime(659.25, now + 0.1); // E5
+        osc.frequency.setValueAtTime(783.99, now + 0.2); // G5
+        
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.45);
+        
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.5);
+      } catch (e) {
+        console.log("Audio play failed: ", e);
+      }
+    }
+
+    function playSoundIncorrect() {
+      try {
+        initAudio();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        
+        osc.type = "sawtooth";
+        // low buzzer buzz frequency drop
+        osc.frequency.setValueAtTime(150, now);
+        osc.frequency.linearRampToValueAtTime(100, now + 0.25);
+        
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+        
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.35);
+      } catch (e) {
+        console.log("Audio play failed: ", e);
+      }
+    }
+
+    function playSoundLevelUp() {
+      try {
+        initAudio();
+        const now = audioCtx.currentTime;
+        // Play an arpeggio
+        const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, now + idx * 0.1);
+          gain.gain.setValueAtTime(0.15, now + idx * 0.1);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.1 + 0.3);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * 0.1);
+          osc.stop(now + idx * 0.1 + 0.4);
+        });
+      } catch (e) {
+        console.log("Audio level up failed: ", e);
+      }
+    }
+
+    /* ==========================================
+       4. TTS ENGLISH VOICE SYNTHESIS
+       ========================================== */
+    function speakWord(text) {
+      if (!synth) return;
+      // Stop ongoing voice first
+      synth.cancel();
+      
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "en-US";
+      utterance.rate = voiceRate;
+      
+      // Attempt to pick a premium US English voice if available
+      const voices = synth.getVoices();
+      const premiumVoice = voices.find(v => v.lang.startsWith("en-US") && v.name.includes("Google"));
+      if (premiumVoice) {
+        utterance.voice = premiumVoice;
+      }
+      
+      synth.speak(utterance);
+    }
+
+    function speakSpeedToggle() {
+      if (voiceRate === 0.8) {
+        voiceRate = 1.0;
+        document.getElementById("lbl-speed").innerText = "正常 (1.0x)";
+      } else {
+        voiceRate = 0.8;
+        document.getElementById("lbl-speed").innerText = "慢速 (0.8x)";
+      }
+    }
+
+    /* ==========================================
+       5. CUSTOM MODAL / MESSAGE BOX
+       ========================================== */
+    function showCustomModal(title, message, iconClass, iconBg, buttons = []) {
+      const modal = document.getElementById("custom-modal");
+      const modalBox = document.getElementById("modal-box");
+      const iconContainer = document.getElementById("modal-icon-container");
+      
+      document.getElementById("modal-title").innerText = title;
+      document.getElementById("modal-msg").innerText = message;
+      
+      // Set Icon
+      iconContainer.className = `mx-auto w-16 h-16 rounded-full flex items-center justify-center mb-4 ${iconBg}`;
+      iconContainer.innerHTML = `<i class="${iconClass} text-2xl"></i>`;
+      
+      // Set Buttons
+      const btnWrapper = document.getElementById("modal-buttons");
+      btnWrapper.innerHTML = "";
+      
+      if (buttons.length === 0) {
+        buttons = [{ text: "確定", action: closeModal, primary: true }];
+      }
+      
+      buttons.forEach(btn => {
+        const btnEl = document.createElement("button");
+        btnEl.innerText = btn.text;
+        btnEl.className = btn.primary 
+          ? "px-5 py-2.5 bg-amber-800 hover:bg-amber-900 text-white font-bold rounded-xl transition-all shadow-sm text-sm" 
+          : "px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold rounded-xl transition-all text-sm";
+        btnEl.onclick = btn.action;
+        btnWrapper.appendChild(btnEl);
+      });
+      
+      modal.classList.remove("hidden");
+      setTimeout(() => {
+        modalBox.classList.remove("scale-95", "opacity-0");
+      }, 50);
+    }
+
+    function closeModal() {
+      const modal = document.getElementById("custom-modal");
+      const modalBox = document.getElementById("modal-box");
+      modalBox.classList.add("scale-95", "opacity-0");
+      setTimeout(() => {
+        modal.classList.add("hidden");
+      }, 200);
+    }
+
+    /* ==========================================
+       6. GAME CORE FLOW & SCREEN NAVIGATION
+       ========================================== */
+    
+    // Auto-generate bubbles in background
+    function generateBubbles() {
+      const container = document.getElementById("bubble-container");
+      container.innerHTML = "";
+      for (let i = 0; i < 15; i++) {
+        const bubble = document.createElement("div");
+        bubble.className = "bubble";
+        const size = Math.random() * 25 + 10;
+        bubble.style.width = `${size}px`;
+        bubble.style.height = `${size}px`;
+        bubble.style.left = `${Math.random() * 100}%`;
+        bubble.style.animationDelay = `${Math.random() * 6}s`;
+        bubble.style.animationDuration = `${Math.random() * 5 + 6}s`;
+        container.appendChild(bubble);
+      }
+    }
+
+    window.onload = function() {
+      generateBubbles();
+      // Required initial trigger for mobile speech synthesis
+      window.addEventListener('click', () => {
+        initAudio();
+      }, { once: true });
+    };
+
+    function startTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+      startTime = Date.now();
+      timerInterval = setInterval(() => {
+        totalSecondsElapsed = Math.floor((Date.now() - startTime) / 1000);
+      }, 1000);
+    }
+
+    function formatTime(seconds) {
+      const mins = Math.floor(seconds / 60);
+      const secs = seconds % 60;
+      return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    function updateHeaderScore() {
+      const totalScore = Object.values(levelScores).reduce((a, b) => a + b, 0);
+      document.getElementById("badge-score").innerText = totalScore;
+    }
+
+    function startGame() {
+      const nameInput = document.getElementById("student-name").value.trim();
+      if (!nameInput) {
+        document.getElementById("login-error").classList.remove("hidden");
+        return;
+      }
+      
+      studentName = nameInput;
+      document.getElementById("login-error").classList.add("hidden");
+      
+      // Update badging
+      document.getElementById("badge-username").innerText = studentName;
+      document.getElementById("user-badge").classList.remove("hidden");
+      
+      // Switch screen
+      document.getElementById("screen-login").classList.add("hidden");
+      document.getElementById("screen-levels").classList.remove("hidden");
+      
+      startTimer();
+      updateLevelStatuses();
+    }
+
+    function updateLevelStatuses() {
+      let completedCount = 0;
+      for (let i = 1; i <= 4; i++) {
+        const statusEl = document.getElementById(`status-l${i}`);
+        if (levelCompleted[i]) {
+          statusEl.innerHTML = `<span class="text-emerald-600 font-extrabold"><i class="fa-solid fa-circle-check mr-1"></i>已完成 (${levelScores[i]}分)</span>`;
+          completedCount++;
+        } else {
+          statusEl.innerHTML = `<span class="text-gray-400"><i class="fa-regular fa-circle mr-1"></i>未完成</span>`;
+        }
+      }
+
+      // If all 4 levels are completed, reveal the Certificate button
+      if (completedCount === 4) {
+        document.getElementById("btn-show-cert").classList.remove("hidden");
+      }
+    }
+
+    function goBackToLevels() {
+      document.getElementById("screen-review").classList.add("hidden");
+      document.getElementById("screen-test").classList.add("hidden");
+      document.getElementById("screen-result").classList.add("hidden");
+      document.getElementById("screen-levels").classList.remove("hidden");
+      updateLevelStatuses();
+      updateHeaderScore();
+    }
+
+    /* ==========================================
+       7. REVIEW MODE IMPLEMENTATION
+       ========================================== */
+    function selectLevel(lvlId) {
+      currentLevel = levelsData.find(l => l.id === lvlId);
+      currentMode = "review";
+      
+      // Update UI elements for Review
+      document.getElementById("review-level-badge").innerText = `關卡 ${currentLevel.id}`;
+      document.getElementById("review-level-title").innerText = `${currentLevel.title} — 複習模式`;
+      
+      // Clear and populate grid
+      const grid = document.getElementById("review-grid");
+      grid.innerHTML = "";
+      
+      currentLevel.items.forEach(item => {
+        const card = document.createElement("div");
+        card.className = "bg-white p-5 rounded-2xl border-2 border-amber-100 hover:border-amber-400 transition-all flex flex-col justify-between shadow-sm hover:shadow-md relative overflow-hidden group";
+        
+        card.innerHTML = `
+          <div>
+            <div class="flex justify-between items-start">
+              <span class="text-xs font-black tracking-wider text-amber-800 uppercase bg-amber-100 px-2 py-0.5 rounded-lg">Level ${currentLevel.id}</span>
+              <button onclick="speakWord('${item.audioText}')" class="w-10 h-10 rounded-full bg-amber-50 hover:bg-amber-800 hover:text-white text-amber-800 transition-all flex items-center justify-center border border-amber-200 shadow-sm active:scale-95" title="點擊發音">
+                <i class="fa-solid fa-volume-high"></i>
+              </button>
+            </div>
+            <div class="mt-3">
+              <h5 class="text-lg font-extrabold text-amber-950 group-hover:text-amber-800 transition-colors">${item.en}</h5>
+              <p class="text-sm font-black text-amber-700 mt-1">${item.zh}</p>
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-gray-100 text-xs text-gray-400 italic font-medium">
+            <i class="fa-regular fa-lightbulb mr-1"></i>${item.hint}
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+      
+      // Transitions
+      document.getElementById("screen-levels").classList.add("hidden");
+      document.getElementById("screen-review").classList.remove("hidden");
+      
+      // Auto welcome vocalization
+      setTimeout(() => {
+        speakWord(`Welcome to Level ${currentLevel.id}`);
+      }, 400);
+    }
+
+    /* ==========================================
+       8. TEST MODE (MATCHING CHALLENGE) ENGINE
+       ========================================== */
+    function startTestMode() {
+      currentMode = "test";
+      
+      document.getElementById("test-level-badge").innerText = `關卡 ${currentLevel.id}`;
+      document.getElementById("test-level-title").innerText = `${currentLevel.title} — 實戰配對測驗`;
+      
+      // Reset test analytics
+      levelWrongAttempts[currentLevel.id] = 0;
+      levelTotalAttempts[currentLevel.id] = 0;
+      
+      // Copy items to test pool
+      testWordsLeft = [...currentLevel.items];
+      testRound = 1;
+      
+      initTestRound();
+      
+      document.getElementById("screen-review").classList.add("hidden");
+      document.getElementById("screen-test").classList.remove("hidden");
+    }
+
+    function initTestRound() {
+      selectedEnCard = null;
+      selectedZhCard = null;
+      matchedPairsInRound = 0;
+      
+      // Depending on total items in this category, we might break it down into rounds of 5 or 6 items
+      // Level 2 has 20 words, which can be overwhelming. So let's test in chunks of 5 pairs!
+      const totalWords = testWordsLeft.length;
+      const chunkSize = 5;
+      
+      // Get next 5 words from pool
+      testRoundPairs = testWordsLeft.slice(0, chunkSize);
+      
+      // Display current round text
+      const totalRounds = Math.ceil(currentLevel.items.length / chunkSize);
+      document.getElementById("round-indicator").innerText = `回合 ${testRound} / ${totalRounds}`;
+      
+      // Render columns
+      renderMatchColumns();
+      updateTestStats();
+    }
+
+    function shuffleArray(array) {
+      const copy = [...array];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function renderMatchColumns() {
+      const colEn = document.getElementById("test-col-en");
+      const colZh = document.getElementById("test-col-zh");
+      colEn.innerHTML = "";
+      colZh.innerHTML = "";
+      
+      // Shuffle separately for columns
+      const shuffEn = shuffleArray(testRoundPairs);
+      const shuffZh = shuffleArray(testRoundPairs);
+      
+      shuffEn.forEach(pair => {
+        const btn = document.createElement("button");
+        btn.id = `btn-en-${pair.en.replace(/\s+/g, '-')}`;
+        btn.className = "flex justify-between items-center text-left bg-white border-2 border-amber-200/80 hover:border-amber-500 hover:bg-amber-50/50 p-4 rounded-xl shadow-sm transition-all text-amber-950 font-bold outline-none";
+        
+        // Add a micro audio playback button next to the text inside the matched button
+        btn.innerHTML = `
+          <div class="flex-1 flex items-center justify-between" onclick="selectEnglishCard('${pair.en}', '${btn.id}')">
+            <span>${pair.en}</span>
+          </div>
+          <button onclick="speakWord('${pair.audioText}'); event.stopPropagation();" class="ml-2 w-8 h-8 rounded-full bg-amber-100 text-amber-800 flex items-center justify-center hover:bg-amber-800 hover:text-white transition-all text-xs" title="聆聽發音">
+            <i class="fa-solid fa-volume-high"></i>
+          </button>
+        `;
+        colEn.appendChild(btn);
+      });
+      
+      shuffZh.forEach(pair => {
+        const btn = document.createElement("button");
+        btn.id = `btn-zh-${pair.en.replace(/\s+/g, '-')}`;
+        btn.className = "text-center bg-white border-2 border-amber-200/80 hover:border-amber-500 hover:bg-amber-50/50 p-4 rounded-xl shadow-sm transition-all text-amber-900 font-bold outline-none";
+        btn.innerText = pair.zh;
+        btn.onclick = () => selectChineseCard(pair.en, btn.id);
+        colZh.appendChild(btn);
+      });
+    }
+
+    /* ==========================================
+       9. GAME SELECTION & MATCHING RULES
+       ========================================== */
+    function selectEnglishCard(enVal, elementId) {
+      speakWord(enVal);
+      
+      // If already matched, do nothing
+      const el = document.getElementById(elementId);
+      if (el.classList.contains("bg-green-100")) return;
+      
+      // Deselect old selection
+      if (selectedEnCard) {
+        document.getElementById(selectedEnCard.id).classList.remove("border-amber-600", "bg-amber-50/70", "ring-2", "ring-amber-500/20");
+        document.getElementById(selectedEnCard.id).classList.add("border-amber-200/80");
+      }
+      
+      selectedEnCard = { en: enVal, id: elementId };
+      el.classList.remove("border-amber-200/80");
+      el.classList.add("border-amber-600", "bg-amber-50/70", "ring-2", "ring-amber-500/20");
+      
+      checkMatch();
+    }
+
+    function selectChineseCard(enVal, elementId) {
+      // If already matched, do nothing
+      const el = document.getElementById(elementId);
+      if (el.classList.contains("bg-green-100")) return;
+      
+      // Deselect old selection
+      if (selectedZhCard) {
+        document.getElementById(selectedZhCard.id).classList.remove("border-amber-600", "bg-amber-50/70", "ring-2", "ring-amber-500/20");
+        document.getElementById(selectedZhCard.id).classList.add("border-amber-200/80");
+      }
+      
+      selectedZhCard = { en: enVal, id: elementId };
+      el.classList.remove("border-amber-200/80");
+      el.classList.add("border-amber-600", "bg-amber-50/70", "ring-2", "ring-amber-500/20");
+      
+      checkMatch();
+    }
+
+    function checkMatch() {
+      if (!selectedEnCard || !selectedZhCard) return;
+      
+      levelTotalAttempts[currentLevel.id]++;
+      
+      const enEl = document.getElementById(selectedEnCard.id);
+      const zhEl = document.getElementById(selectedZhCard.id);
+      
+      if (selectedEnCard.en === selectedZhCard.en) {
+        // MATCH DETECTED!
+        playSoundCorrect();
+        
+        // Visual effects for success
+        enEl.className = "flex justify-between items-center text-left bg-green-100 border-2 border-green-500 text-green-900 p-4 rounded-xl shadow-sm transition-all font-bold pointer-events-none";
+        zhEl.className = "text-center bg-green-100 border-2 border-green-500 text-green-900 p-4 rounded-xl shadow-sm transition-all font-bold pointer-events-none";
+        
+        // Clear selection states
+        selectedEnCard = null;
+        selectedZhCard = null;
+        matchedPairsInRound++;
+        
+        // Gain standard points for matching correct
+        levelScores[currentLevel.id] += 10;
+        
+        updateTestStats();
+        
+        // Round Completion check
+        if (matchedPairsInRound === testRoundPairs.length) {
+          // Progress test pool
+          testWordsLeft.splice(0, testRoundPairs.length);
+          
+          if (testWordsLeft.length > 0) {
+            testRound++;
+            setTimeout(() => {
+              initTestRound();
+            }, 800);
+          } else {
+            // Level Completed Entirely!
+            setTimeout(() => {
+              completeLevel();
+            }, 800);
+          }
+        }
+      } else {
+        // WRONG MATCH DETECTED!
+        playSoundIncorrect();
+        levelWrongAttempts[currentLevel.id]++;
+        
+        // Highlight wrong match red
+        enEl.classList.remove("border-amber-600", "bg-amber-50/70", "ring-2");
+        zhEl.classList.remove("border-amber-600", "bg-amber-50/70", "ring-2");
+        enEl.classList.add("border-red-500", "bg-red-50", "animate-shake");
+        zhEl.classList.add("border-red-500", "bg-red-50", "animate-shake");
+        
+        // Quick Reset with Delay
+        const targetEnId = selectedEnCard.id;
+        const targetZhId = selectedZhCard.id;
+        selectedEnCard = null;
+        selectedZhCard = null;
+        
+        setTimeout(() => {
+          const elE = document.getElementById(targetEnId);
+          const elZ = document.getElementById(targetZhId);
+          if (elE && !elE.classList.contains("bg-green-100")) {
+            elE.className = "flex justify-between items-center text-left bg-white border-2 border-amber-200/80 hover:border-amber-500 hover:bg-amber-50/50 p-4 rounded-xl shadow-sm transition-all text-amber-950 font-bold outline-none";
+          }
+          if (elZ && !elZ.classList.contains("bg-green-100")) {
+            elZ.className = "text-center bg-white border-2 border-amber-200/80 hover:border-amber-500 hover:bg-amber-50/50 p-4 rounded-xl shadow-sm transition-all text-amber-900 font-bold outline-none";
+          }
+          updateTestStats();
+        }, 1000);
+      }
+    }
+
+    function updateTestStats() {
+      const attempts = levelTotalAttempts[currentLevel.id];
+      const wrongs = levelWrongAttempts[currentLevel.id];
+      const rights = attempts - wrongs;
+      
+      let accuracy = 100;
+      if (attempts > 0) {
+        accuracy = Math.round((rights / attempts) * 100);
+      }
+      
+      document.getElementById("test-accuracy").innerText = accuracy;
+      document.getElementById("test-score-gain").innerText = levelScores[currentLevel.id];
+    }
+
+    function exitTestConfirm() {
+      showCustomModal(
+        "確定放棄測驗？",
+        "目前累積的測驗分數將不會被計入喔！要不要繼續完成測驗呢？",
+        "fa-solid fa-triangle-exclamation text-yellow-600",
+        "bg-yellow-100",
+        [
+          { text: "繼續挑戰", action: closeModal, primary: true },
+          { text: "確定放棄", action: () => { levelScores[currentLevel.id] = 0; closeModal(); goBackToLevels(); }, primary: false }
+        ]
+      );
+    }
+
+    /* ==========================================
+       10. SUCCESS ACTIONS & FINISHING LEVEL
+       ========================================== */
+    function completeLevel() {
+      levelCompleted[currentLevel.id] = true;
+      playSoundLevelUp();
+      
+      const score = levelScores[currentLevel.id];
+      const totalWords = currentLevel.items.length;
+      const wrongs = levelWrongAttempts[currentLevel.id];
+      const attempts = levelTotalAttempts[currentLevel.id];
+      const accuracy = Math.round(((attempts - wrongs) / attempts) * 100);
+      
+      let ratingTitle = "優異！";
+      let starMarkup = '<i class="fa-solid fa-star text-yellow-400"></i><i class="fa-solid fa-star text-yellow-400"></i><i class="fa-solid fa-star text-yellow-400"></i>';
+      
+      if (accuracy < 80) {
+        ratingTitle = "再接再厲！";
+        starMarkup = '<i class="fa-solid fa-star text-yellow-400"></i><i class="fa-solid fa-star text-yellow-400"></i><i class="fa-regular fa-star text-gray-300"></i>';
+      }
+      if (accuracy < 60) {
+        ratingTitle = "多多複習喔！";
+        starMarkup = '<i class="fa-solid fa-star text-yellow-400"></i><i class="fa-regular fa-star text-gray-300"></i><i class="fa-regular fa-star text-gray-300"></i>';
+      }
+
+      showCustomModal(
+        `恭喜完成關卡 ${currentLevel.id}！`,
+        `親愛的 ${studentName}，你在「${currentLevel.title}」表現為 ${ratingTitle}\n得分：${score} 分\n答題正確率：${accuracy}%`,
+        "fa-solid fa-champagne-glasses text-emerald-600 animate-bounce",
+        "bg-emerald-100",
+        [
+          { text: "返回關卡地圖", action: () => { closeModal(); goBackToLevels(); }, primary: true }
+        ]
+      );
+    }
+
+    /* ==========================================
+       11. CERTIFICATE GENERATION & RESET
+       ========================================== */
+    function showCertificate() {
+      // Switch to certificate view
+      document.getElementById("screen-levels").classList.add("hidden");
+      document.getElementById("screen-result").classList.remove("hidden");
+      
+      // Calculate totals
+      const totalScore = Object.values(levelScores).reduce((a, b) => a + b, 0);
+      
+      let sumAccuracy = 0;
+      let count = 0;
+      for (let i = 1; i <= 4; i++) {
+        if (levelCompleted[i]) {
+          const wrongs = levelWrongAttempts[i];
+          const attempts = levelTotalAttempts[i];
+          sumAccuracy += Math.round(((attempts - wrongs) / attempts) * 100);
+          count++;
+        }
+      }
+      const avgAccuracy = count > 0 ? Math.round(sumAccuracy / count) : 100;
+      
+      // Stop timer and fetch total time spent
+      if (timerInterval) clearInterval(timerInterval);
+      const timeStr = formatTime(totalSecondsElapsed);
+      
+      // Inject details into certificate markup
+      document.getElementById("cert-username").innerText = studentName;
+      document.getElementById("cert-score").innerText = totalScore;
+      document.getElementById("cert-accuracy").innerText = avgAccuracy;
+      document.getElementById("cert-time").innerText = timeStr;
+      
+      // Set date
+      const date = new Date();
+      document.getElementById("cert-date").innerText = `${date.getFullYear()} 年 ${date.getMonth() + 1} 月 ${date.getDate()} 日`;
+      
+      // Celebrate confetti effect
+      triggerConfetti();
+    }
+
+    function triggerConfetti() {
+      const colors = ["#b45309", "#d97706", "#f59e0b", "#fbbf24", "#10b981", "#3b82f6"];
+      const container = document.body;
+      
+      for (let i = 0; i < 40; i++) {
+        const piece = document.createElement("div");
+        piece.className = "confetti pointer-events-none z-50";
+        piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.left = `${Math.random() * 100}%`;
+        piece.style.top = `-${Math.random() * 20}px`;
+        piece.style.transform = `rotate(${Math.random() * 360}deg)`;
+        
+        const duration = Math.random() * 2 + 2;
+        piece.style.animation = `confettiFall ${duration}s linear forwards`;
+        
+        container.appendChild(piece);
+        
+        // Auto clean
+        setTimeout(() => {
+          piece.remove();
+        }, duration * 1000);
+      }
+    }
+
+    function restartEntireGame() {
+      // Reset variables
+      studentName = "";
+      currentLevel = null;
+      levelScores = { 1: 0, 2: 0, 3: 0, 4: 0 };
+      levelCompleted = { 1: false, 2: false, 3: false, 4: false };
+      levelWrongAttempts = { 1: 0, 2: 0, 3: 0, 4: 0 };
+      levelTotalAttempts = { 1: 0, 2: 0, 3: 0, 4: 0 };
+      totalSecondsElapsed = 0;
+      
+      if (timerInterval) clearInterval(timerInterval);
+      
+      // Back to default screen
+      document.getElementById("student-name").value = "";
+      document.getElementById("user-badge").classList.add("hidden");
+      document.getElementById("btn-show-cert").classList.add("hidden");
+      
+      document.getElementById("screen-result").classList.add("hidden");
+      document.getElementById("screen-login").classList.remove("hidden");
+    }
+  </script>
+
+  <!-- Shake Animation Styles inside Style block -->
+  <style>
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .animate-shake {
+      animation: shake 0.4s ease-in-out;
+    }
+  </style>
+</body>
+</html>
